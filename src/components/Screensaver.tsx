@@ -23,6 +23,7 @@ import ReAnimated, {
 import type {SharedValue} from 'react-native-reanimated';
 import SaverHint from './SaverHint';
 import {usePlayerStore} from '../store/playerStore';
+import {displayTitle, useDisplayPrefs} from '../store/displayPrefs';
 
 const {width, height} = Dimensions.get('window');
 
@@ -934,7 +935,10 @@ function Screensaver({
   // re-renders this whole subtree on every set() the poll loop makes, including
   // ones that touch nothing rendered here; per-field selectors only fire when
   // that field actually changes.
-  const title = usePlayerStore(s => s.title);
+  const showTrackNumber = useDisplayPrefs(s => s.showTrackNumber);
+  const title = usePlayerStore(s =>
+    displayTitle(s.title, s.trackNumber, showTrackNumber),
+  );
   const artist = usePlayerStore(s => s.trackArtist || s.artist);
   const albumArt = usePlayerStore(s => s.albumArt);
   const volume = usePlayerStore(s => s.volume);

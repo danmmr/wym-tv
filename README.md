@@ -213,6 +213,7 @@ The WiiM's current play queue, read back off the device.
 ### Settings
 
 - **Device**: shows the WiiM this remote is pointed at, and opens the Discovery screen to change it.
+- **Track Numbers**: whether the song name on Now Playing and the screensaver starts with its track number (`9. Title`). On by default. The number comes from Plex, so a non-Plex source shows the bare title either way, and on a multi-disc album it is the number within its disc.
 - **Clear Cache**: forgets the selected device, the player state and the persisted station.
 - **Restart App**: a real process restart (new activity task, then `exit(0)`), equivalent to a Fire TV force-stop and relaunch. Use it when native state is stuck (UPnP sockets, GPU context), which a JS reload does not clear.
 - **About**: version (from `package.json`, which is also where the build reads `versionName`) and description.
@@ -309,9 +310,10 @@ An accent colour is extracted from each cover using Android's Palette API and no
 Kept across restarts (AsyncStorage):
 
 - the selected WiiM device, so the app boots straight into Now Playing;
-- the active station kind, so auto-refill resumes.
+- the active station kind, so auto-refill resumes;
+- the Track Numbers setting.
 
-Nothing else persists. Clear both from Settings.
+Clear Cache forgets the first two; the Track Numbers setting is changed from its own button.
 
 ### Exit on background
 

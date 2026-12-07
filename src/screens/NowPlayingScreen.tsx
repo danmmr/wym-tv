@@ -158,6 +158,7 @@ import {
 import Screensaver, {VISUALIZERS} from '../components/Screensaver';
 import ArtFrame from '../components/ArtFrame';
 import {loadHideOverlay, saveHideOverlay} from '../store/saverPrefs';
+import {displayTitle, useDisplayPrefs} from '../store/displayPrefs';
 
 // What the screensaver can show. The shader visualizers plus the digital
 // art frame, which used to be a separate mode entered from the ☰ button and is
@@ -181,6 +182,7 @@ export default function NowPlayingScreen({navigation}: any) {
       title: s.title,
       artist: s.artist,
       trackArtist: s.trackArtist,
+      trackNumber: s.trackNumber,
       album: s.album,
       volume: s.volume,
       codec: s.codec,
@@ -191,6 +193,7 @@ export default function NowPlayingScreen({navigation}: any) {
       accent: s.accent,
     })),
   );
+  const showTrackNumber = useDisplayPrefs(s => s.showTrackNumber);
   const [showScreensaver, setShowScreensaver] = useState(false);
   const [vizIndex, setVizIndex] = useState(0);
   // The screensaver's album art shows a song-progress ring only when asked for
@@ -435,6 +438,7 @@ export default function NowPlayingScreen({navigation}: any) {
     usePlayerStore.getState().setPlayerState({
       codec: undefined,
       trackArtist: undefined,
+      trackNumber: undefined,
       albumRef: undefined,
       context: undefined,
     });
@@ -448,6 +452,7 @@ export default function NowPlayingScreen({navigation}: any) {
         usePlayerStore.getState().setPlayerState({
           codec: info.codec || undefined,
           trackArtist: info.artist || undefined,
+          trackNumber: info.trackNumber || undefined,
           albumRef: info.albumKey
             ? {
                 key: info.albumKey,
@@ -1279,7 +1284,11 @@ export default function NowPlayingScreen({navigation}: any) {
 
         <View style={styles.info}>
           <Text style={styles.title} numberOfLines={2}>
-            {playerState.title}
+            {displayTitle(
+              playerState.title,
+              playerState.trackNumber,
+              showTrackNumber,
+            )}
           </Text>
           <Text style={[styles.artist, {color: accentText}]} numberOfLines={1}>
             {playerState.trackArtist || playerState.artist}

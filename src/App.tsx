@@ -11,6 +11,7 @@ import SettingsScreen from './screens/SettingsScreen';
 import FailuresScreen from './screens/FailuresScreen';
 import {loadPersistedDevice} from './store/deviceStore';
 import {loadPersistedStation, usePlayerStore} from './store/playerStore';
+import {loadDisplayPrefs} from './store/displayPrefs';
 import {warmStyles} from './api/plex';
 import {startWakeHold} from './wakeHold';
 
@@ -29,6 +30,7 @@ export default function App() {
     // Restore the station flag alongside the device so a station that was
     // driving the queue before a restart keeps auto-refilling.
     loadPersistedStation().catch(() => {});
+    loadDisplayPrefs().catch(() => {});
     // Warm the Style Radio list in the background. Deferred rather than fired
     // here: on a cold cache it is a few hundred small requests, and the first
     // seconds of a launch already belong to hydrating the device, connecting to

@@ -13,15 +13,24 @@ import {captureDpad, subscribeNav} from '../nav/dpad';
 import {useFocusEffect} from '@react-navigation/native';
 import {useDeviceStore} from '../store/deviceStore';
 import {usePlayerStore} from '../store/playerStore';
+import {useDisplayPrefs} from '../store/displayPrefs';
 import {getFailures} from '../playback/failureLog';
 
 // Vertical focus order for the JS D-pad cursor.
-const ITEMS = ['device', 'clear', 'restart', 'failures', 'back'] as const;
+const ITEMS = [
+  'device',
+  'tracknum',
+  'clear',
+  'restart',
+  'failures',
+  'back',
+] as const;
 type Item = (typeof ITEMS)[number];
 
 export default function SettingsScreen({navigation}: any) {
   const deviceStore = useDeviceStore();
   const clearPlayerCache = usePlayerStore(s => s.clearCache);
+  const showTrackNumber = useDisplayPrefs(s => s.showTrackNumber);
   const [focusIdx, setFocusIdx] = useState(0);
   const focusIdxRef = useRef(0);
 
@@ -52,6 +61,11 @@ export default function SettingsScreen({navigation}: any) {
   const activate = (item: Item) => {
     if (item === 'device') {
       navigation.navigate('Discovery');
+    } else if (item === 'tracknum') {
+      // Read from the store, not the render's value: this runs inside the
+      // D-pad listener registered once, which would see a stale closure.
+      const prefs = useDisplayPrefs.getState();
+      prefs.setShowTrackNumber(!prefs.showTrackNumber);
     } else if (item === 'clear') {
       handleClearCache();
     } else if (item === 'restart') {
@@ -105,16 +119,36 @@ export default function SettingsScreen({navigation}: any) {
           to force the picker at the next start. */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Device</Text>
-        <Pressable
-          focusable={false}
-          style={[styles.button, focusedItem === 'device' && styles.focused]}
-          onPress={() => navigation.navigate('Discovery')}>
-          <Text style={styles.buttonText}>
-            {deviceStore.selectedDevice?.name || 'Choose Device'}
-          </Text>
-        </Pressable>
+        {/* The track-number toggle shares this row rather than getting a
+            section of its own: a fourth section does not fit the 540dp
+            window (see the spacing note in the styles). */}
+        <View style={styles.buttonRow}>
+          <Pressable
+            focusable={false}
+            style={[styles.button, focusedItem === 'device' && styles.focused]}
+            onPress={() => navigation.navigate('Discovery')}>
+            <Text style={styles.buttonText}>
+              {deviceStore.selectedDevice?.name || 'Choose Device'}
+            </Text>
+          </Pressable>
+          <Pressable
+            focusable={false}
+            style={[
+              styles.button,
+              styles.buttonPlain,
+              focusedItem === 'tracknum' && styles.focused,
+            ]}
+            onPress={() =>
+              useDisplayPrefs.getState().setShowTrackNumber(!showTrackNumber)
+            }>
+            <Text style={styles.buttonText}>
+              Track Numbers: {showTrackNumber ? 'On' : 'Off'}
+            </Text>
+          </Pressable>
+        </View>
         <Text style={styles.aboutText}>
-          Pick which WiiM this remote controls.
+          Pick which WiiM this remote controls, and whether song names show
+          their track number.
         </Text>
       </View>
 

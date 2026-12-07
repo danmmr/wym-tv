@@ -39,6 +39,10 @@ export interface PlayerState {
   // compilation). Undefined until Plex answers, and whenever the track has no
   // Plex id — the UI falls back to `artist`.
   trackArtist?: string;
+  // The track's number on its album, from the same per-track Plex request.
+  // Undefined until Plex answers and for non-Plex sources; the title then
+  // shows without one.
+  trackNumber?: string;
   // The Plex album the current track belongs to, so Now Playing's "Album"
   // button can play it. Resolved from the same per-track Plex request that
   // supplies `codec`/`trackArtist`, and cleared on every track change.

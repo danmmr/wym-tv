@@ -755,6 +755,7 @@ export interface PlexTrackInfo {
   year: string; // parentYear — the ALBUM's year, which is what the line shows
   label: string; // parentStudio — Plex's name for the record label
   artistKey: string; // grandparentRatingKey — feeds getArtistAlbumCount()
+  trackNumber: string; // index — the track's number on its disc; '' if unset
 }
 
 export async function getTrackInfo(idOrPath: string): Promise<PlexTrackInfo> {
@@ -768,6 +769,7 @@ export async function getTrackInfo(idOrPath: string): Promise<PlexTrackInfo> {
     year: '',
     label: '',
     artistKey: '',
+    trackNumber: '',
   };
   if (!idOrPath) {
     return empty;
@@ -797,6 +799,7 @@ export async function getTrackInfo(idOrPath: string): Promise<PlexTrackInfo> {
     year: str(t.parentYear),
     label: str(t.parentStudio),
     artistKey: str(t.grandparentRatingKey),
+    trackNumber: str(t.index),
   };
 }
 

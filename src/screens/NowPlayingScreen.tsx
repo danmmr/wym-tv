@@ -337,8 +337,20 @@ export default function NowPlayingScreen({navigation}: any) {
       clearTimeout(inactivityTimerRef.current);
     }
     inactivityTimerRef.current = setTimeout(() => {
+      // Close any overlay first: each one owns the D-pad through its own
+      // subscription on top of the nav stack, so leaving one open under the
+      // screensaver would send every press to an overlay nobody can see.
+      closeStyles();
+      closeMenu();
       setShowScreensaver(true);
     }, INACTIVITY_TIMEOUT);
+  };
+
+  const clearInactivityTimer = () => {
+    if (inactivityTimerRef.current) {
+      clearTimeout(inactivityTimerRef.current);
+      inactivityTimerRef.current = undefined;
+    }
   };
 
   const handleScreensaverExit = () => {
@@ -399,17 +411,24 @@ export default function NowPlayingScreen({navigation}: any) {
   // repeated failures we surface a "reconnecting" banner and back off
   // exponentially (up to MAX_POLL_INTERVAL) so an unreachable device isn't
   // hammered — then snap back to normal the moment it responds again.
-  const scheduleNextPoll = () => {
+  // Each poll loop carries a token, and the boot effect's cleanup marks it dead
+  // on a device change or unmount. A cycle still awaiting pollStatus() at that
+  // moment then stops, instead of scheduling a second, permanent loop beside
+  // the new one.
+  const scheduleNextPoll = (loop: {live: boolean}) => {
     const fails = failCountRef.current;
     const delay =
       fails === 0
         ? POLL_INTERVAL
         : Math.min(POLL_INTERVAL * 2 ** (fails - 1), MAX_POLL_INTERVAL);
-    pollTimeoutRef.current = setTimeout(runPollCycle, delay);
+    pollTimeoutRef.current = setTimeout(() => runPollCycle(loop), delay);
   };
 
-  const runPollCycle = async () => {
+  const runPollCycle = async (loop: {live: boolean}) => {
     const ok = await pollStatus();
+    if (!loop.live) {
+      return; // the device changed or the screen unmounted mid-poll
+    }
     if (ok) {
       if (failCountRef.current !== 0) {
         failCountRef.current = 0;
@@ -422,7 +441,7 @@ export default function NowPlayingScreen({navigation}: any) {
         setConnection('reconnecting');
       }
     }
-    scheduleNextPoll();
+    scheduleNextPoll(loop);
   };
 
   // Look up the codec (FLAC/ALAC/MP3) and the real per-track artist from Plex
@@ -579,18 +598,18 @@ export default function NowPlayingScreen({navigation}: any) {
     // Reset reachability tracking for the new device, then start the loop.
     failCountRef.current = 0;
     setConnection('ok');
-    runPollCycle();
+    const loop = {live: true};
+    runPollCycle(loop);
 
-    // Start inactivity timer
-    resetInactivityTimer();
+    // The inactivity timer is armed by the focus effect, not here: a device
+    // picked in Settings changes selectedDevice while this screen is blurred.
 
     return () => {
+      loop.live = false;
       if (pollTimeoutRef.current) {
         clearTimeout(pollTimeoutRef.current);
       }
-      if (inactivityTimerRef.current) {
-        clearTimeout(inactivityTimerRef.current);
-      }
+      clearInactivityTimer();
     };
     // Boot effect: runs once per device. These are re-created each render, so
     // listing them would restart the poll loop continuously.
@@ -913,6 +932,7 @@ export default function NowPlayingScreen({navigation}: any) {
       return;
     }
     const unsub = subscribeNav((k: string) => {
+      resetInactivityTimer(); // a press inside the overlay is still activity
       const {row, col} = menuPosRef.current;
       const moveMenu = (r: number, c: number) => {
         const rr = Math.min(Math.max(0, r), MENU_ROWS.length - 1);
@@ -959,6 +979,7 @@ export default function NowPlayingScreen({navigation}: any) {
       return;
     }
     const unsub = subscribeNav((k: string) => {
+      resetInactivityTimer(); // a press inside the overlay is still activity
       const list = styleListRef.current;
       const n = list.length;
       const moveStyle = (i: number) => {
@@ -1003,9 +1024,14 @@ export default function NowPlayingScreen({navigation}: any) {
         }
       } else if (k === 'down') {
         // The last row is usually short. Down from above it should reach its
-        // final tile rather than do nothing, so this clamps into the row.
-        const target = i + STYLE_COLS;
-        moveStyle(target < n ? target : n - 1);
+        // final tile rather than do nothing, so this clamps into the row —
+        // but only from ABOVE it; on the last row itself down is a no-op, not
+        // a sideways jump to the final tile.
+        const lastRow = Math.floor((n - 1) / STYLE_COLS);
+        if (Math.floor(i / STYLE_COLS) < lastRow) {
+          const target = i + STYLE_COLS;
+          moveStyle(target < n ? target : n - 1);
+        }
       } else if (k === 'select') {
         const sel = list[stylePosRef.current];
         if (sel) {
@@ -1092,6 +1118,11 @@ export default function NowPlayingScreen({navigation}: any) {
   useFocusEffect(
     useCallback(() => {
       captureDpad();
+      // The inactivity timer belongs to this screen being on top. Browse and
+      // the rest own the D-pad while they are focused, so their presses never
+      // reach resetInactivityTimer — left running, the timer would mount the
+      // Skia screensaver underneath them. Arm on focus, clear on blur.
+      resetInactivityTimer();
 
       const navSub = subscribeNav((k: string, repeat: boolean) => {
         if (showScreensaverRef.current) {
@@ -1212,6 +1243,7 @@ export default function NowPlayingScreen({navigation}: any) {
         navSub();
         mediaSub.remove();
         backSub.remove();
+        clearInactivityTimer();
       };
       // The D-pad listener is registered ONCE and reads live values through
       // refs. Listing these handlers would re-register it on every render — the

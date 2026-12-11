@@ -1,0 +1,4 @@
+<resources>
+    <!-- theme.ts color.bg; the window shows this before React draws. -->
+    <color name="wym_background">#0a0a0a</color>
+</resources>

@@ -11,6 +11,15 @@ import SaverHint from './SaverHint';
 import {usePlayerStore} from '../store/playerStore';
 import {DEFAULT_ACCENT, accentFor} from '../hooks/useAccentColor';
 import {getRandomAlbums, artUrl, PlexAlbum} from '../api/plex';
+import {sizedArt} from '../api/artSize';
+
+// The blurred fill needs no detail, so it is decoded at 250px instead of the
+// WiiM's 1000x1000 (4 MB a texture, and a crossfade holds two). Blur radius is
+// in source pixels, so it shrinks by the same factor to look the same; a URL
+// sizedArt cannot shrink (MusicBrainz) keeps the full radius.
+const BACKDROP_PX = 250;
+const backdropBlur = (uri: string) =>
+  sizedArt(uri, BACKDROP_PX) === uri ? 40 : 10;
 
 const {width, height} = Dimensions.get('window');
 
@@ -216,7 +225,7 @@ export default React.memo(function ArtFrame() {
           {/* Outgoing blurred backdrop, dissolving out under the new one. */}
           {!!fading && (
             <Animated.Image
-              source={{uri: fading}}
+              source={{uri: sizedArt(fading, BACKDROP_PX)}}
               style={[
                 styles.bg,
                 {
@@ -227,14 +236,14 @@ export default React.memo(function ArtFrame() {
                 },
               ]}
               resizeMode="cover"
-              blurRadius={40}
+              blurRadius={backdropBlur(fading)}
             />
           )}
           <Animated.Image
-            source={{uri: art}}
+            source={{uri: sizedArt(art, BACKDROP_PX)}}
             style={[styles.bg, fading ? {opacity: fade} : null]}
             resizeMode="cover"
-            blurRadius={40}
+            blurRadius={backdropBlur(art)}
           />
           <View style={styles.scrim} pointerEvents="none" />
 

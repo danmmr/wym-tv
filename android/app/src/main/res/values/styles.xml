@@ -4,6 +4,10 @@
     <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
         <!-- Customize your theme here. -->
         <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
+        <!-- Every launch is a cold start (the app quits on background), and
+             App.tsx renders nothing while it hydrates; without this the
+             window shows a white frame first. Matches the app's base dark. -->
+        <item name="android:windowBackground">@color/wym_background</item>
     </style>
 
 </resources>

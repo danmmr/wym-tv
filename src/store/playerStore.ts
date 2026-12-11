@@ -136,7 +136,19 @@ export const usePlayerStore = create<PlayerStore>(set => ({
   },
   setAlbumArt: url => set({albumArt: url}),
   clearCache: () => {
-    set(defaultState);
+    // set() MERGES, so the optional fields defaultState leaves out (codec,
+    // trackArtist, accent, sampleRate, ...) would survive a plain
+    // set(defaultState). Blank every data field the state carries first.
+    set(prev => {
+      const next: Record<string, unknown> = {...defaultState};
+      for (const k of Object.keys(prev)) {
+        const v = (prev as unknown as Record<string, unknown>)[k];
+        if (typeof v !== 'function' && !(k in defaultState)) {
+          next[k] = undefined;
+        }
+      }
+      return next as Partial<PlayerStore>;
+    });
     AsyncStorage.removeItem(STATION_KEY).catch(() => {});
     AsyncStorage.removeItem(STATION_LABEL_KEY).catch(() => {});
   },

@@ -15,6 +15,7 @@ import {useDeviceStore} from '../store/deviceStore';
 import {usePlayerStore} from '../store/playerStore';
 import {useDisplayPrefs} from '../store/displayPrefs';
 import {getFailures} from '../playback/failureLog';
+import {clearCatalogCache} from '../api/plex';
 
 // Vertical focus order for the JS D-pad cursor.
 const ITEMS = [
@@ -44,6 +45,7 @@ export default function SettingsScreen({navigation}: any) {
   const handleClearCache = () => {
     deviceStore.clearCache();
     clearPlayerCache();
+    clearCatalogCache();
     Alert.alert('Cache cleared');
   };
 

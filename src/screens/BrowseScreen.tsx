@@ -1582,7 +1582,8 @@ export default function BrowseScreen({navigation, route}: any) {
       captureDpad();
       const unsub = subscribeNav(onNav);
 
-      // BACK is a level, not an exit. Inside a section it returns to the
+      // BACK is a level, not an exit. Inside a drilled-in artist or collection
+      // it steps up one grid; elsewhere in a section it returns to the
       // chooser; only from the chooser itself does it leave for Now Playing,
       // by falling through to react-navigation.
       //
@@ -1594,7 +1595,21 @@ export default function BrowseScreen({navigation, route}: any) {
           return false;
         }
         if (!showLandingRef.current) {
-          backToChooser();
+          // Drilled into one artist or one collection, BACK steps up to the
+          // roster or collection grid, the same level Left/Up go back to.
+          if (
+            tabRef.current === 'artists' &&
+            artistViewRef.current === 'albums'
+          ) {
+            backToRoster();
+          } else if (
+            tabRef.current === 'collections' &&
+            collectionViewRef.current === 'albums'
+          ) {
+            backToCollections();
+          } else {
+            backToChooser();
+          }
           return true;
         }
         // On the landing, BACK first closes the search body and returns to the

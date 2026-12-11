@@ -19,7 +19,10 @@ export const useAlbumArt = () => {
   useEffect(() => {
     let cancelled = false;
 
-    if (!title || title === 'Unknown') {
+    // 'No track playing' is the store's placeholder before the first poll and
+    // after Clear Cache; looking it up would ask MusicBrainz for a song by
+    // that name.
+    if (!title || title === 'Unknown' || title === 'No track playing') {
       return;
     }
 

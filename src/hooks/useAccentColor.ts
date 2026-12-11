@@ -1,6 +1,7 @@
 import {useEffect} from 'react';
 import ImageColors from 'react-native-image-colors';
 import {usePlayerStore} from '../store/playerStore';
+import {sizedArt} from '../api/artSize';
 
 // Adaptive theming: derive a single vibrant accent color from the current cover
 // art and write it to the player store so every screen (Now Playing controls,
@@ -164,11 +165,16 @@ export async function accentFor(url: string): Promise<string | undefined> {
     return undefined;
   }
   try {
-    const res = await ImageColors.getColors(toFetchableUrl(url), {
-      cache: true,
-      key: url,
-      quality: 'low',
-    });
+    // A palette needs a few thousand pixels, not a million: asking Plex for a
+    // small square saves decoding the WiiM's 1000x1000 cover on every track.
+    const res = await ImageColors.getColors(
+      toFetchableUrl(sizedArt(url, 200)),
+      {
+        cache: true,
+        key: url,
+        quality: 'low',
+      },
+    );
     // Android returns vibrant/dominant/average/muted/etc. Prefer a vibrant
     // pick, then dominant, then average, so we always land on something.
     const pick =

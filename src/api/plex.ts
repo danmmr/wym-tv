@@ -195,18 +195,26 @@ function writeCachedCatalog(fingerprint: string, albums: PlexAlbum[]): void {
   ).catch(() => {});
 }
 
-// Drop the on-disk catalog. Not called in the normal flow — the fingerprint
-// handles staleness — but the escape hatch if a cache is ever suspected bad.
+// Drop every catalog cache, in memory and on disk. Not called in the normal
+// flow — the fingerprint handles staleness — but Settings' Clear Cache is the
+// escape hatch if a cache is ever suspected bad, so it has to clear them all.
 export async function clearCatalogCache(): Promise<void> {
   albumCache = null;
+  sampleCache = null;
   artistsCache = null;
   shuffledArtistsCache = null;
   collectionCache.clear();
   collectionKeyCache = null;
   fingerprintPromise = null;
-  await AsyncStorage.multiRemove([CATALOG_KEY, COLLECTIONS_KEY]).catch(
-    () => {},
-  );
+  stylesPromise = null;
+  artistAlbumCountCache.clear();
+  creditedArtistKeysCache.clear();
+  albumStylesCache.clear();
+  await AsyncStorage.multiRemove([
+    CATALOG_KEY,
+    COLLECTIONS_KEY,
+    STYLES_KEY,
+  ]).catch(() => {});
 }
 
 // One page of albums, mapped. Pages are fetched by index so a parallel run can

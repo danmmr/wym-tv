@@ -6,11 +6,29 @@ import {color as theme, radius, space, type as typeScale} from '../theme';
 import {captureDpad, subscribeNav} from '../nav/dpad';
 import {useFocusEffect} from '@react-navigation/native';
 import {useDeviceStore} from '../store/deviceStore';
-import {WiiMClient, QueueItem, queueDisplayName} from '../api/wiim';
+import {
+  WiiMClient,
+  CURRENT_QUEUE,
+  QueueItem,
+  queueDisplayName,
+} from '../api/wiim';
 
 // The Fire Stick window is 960x540 dp (1080p panel at density 320), so the
 // vertical budget here is small — see the note on paddingBottom below.
 const ROW_H = 48;
+
+// The playing track's 1-based index. getStatus().plicurr goes stale the moment
+// the queue is edited (a station refill or Queue Next), so ask the queue
+// itself; fall back to plicurr only when the device cannot say.
+async function playingIndex(c: WiiMClient, plicurr: string): Promise<number> {
+  try {
+    const {index} = await c.getQueueIndex(CURRENT_QUEUE);
+    if (index > 0) {
+      return index;
+    }
+  } catch {}
+  return parseInt(plicurr, 10) || 0;
+}
 const VISIBLE = 6; // seed only; the real count is measured onLayout
 
 // Focus model: 0 = the shuffle button, 1..N = the track at that 1-based index.
@@ -79,14 +97,15 @@ export default function QueueScreen({navigation}: any) {
     }
     try {
       const [q, st] = await Promise.all([c.browseQueue(), c.getStatus()]);
-      const cur = parseInt(st.plicurr, 10) || 0;
+      const cur = await playingIndex(c, st.plicurr);
       const loop = parseInt(st.loop, 10);
       setItems(q.items);
       setListName(q.listName);
       setCurrent(cur);
       setShuffle(loop === 2 || loop === 3);
       setStatus(q.items.length ? '' : 'Queue is empty');
-      const f = cur > 0 ? cur : 1;
+      // An empty queue leaves focus on Shuffle; there is no row 1 to sit on.
+      const f = q.items.length ? (cur > 0 ? cur : 1) : 0;
       moveFocus(f);
       setTimeout(() => scrollToTrack(f), 0);
     } catch (e: any) {
@@ -109,7 +128,7 @@ export default function QueueScreen({navigation}: any) {
       }
       try {
         const st = await c.getStatus();
-        setCurrent(parseInt(st.plicurr, 10) || 0);
+        setCurrent(await playingIndex(c, st.plicurr));
       } catch {}
     }, 4000);
     return () => clearInterval(iv);
@@ -121,6 +140,7 @@ export default function QueueScreen({navigation}: any) {
       return;
     }
     const on = !shuffleRef.current;
+    shuffleRef.current = on; // now, so a fast second press reads the new value
     setShuffle(on);
     try {
       await c.setLoopMode(on ? 3 : 4);
@@ -158,8 +178,10 @@ export default function QueueScreen({navigation}: any) {
           }
         } else if (k === 'down') {
           if (f === 0) {
-            moveFocus(1);
-            scrollToTrack(1);
+            if (n > 0) {
+              moveFocus(1);
+              scrollToTrack(1);
+            }
           } else if (f < n) {
             const nf = f + 1;
             moveFocus(nf);
@@ -170,7 +192,7 @@ export default function QueueScreen({navigation}: any) {
         } else if (k === 'select') {
           if (f === 0) {
             toggleShuffle();
-          } else {
+          } else if (f <= n) {
             skipTo(f);
           }
         }

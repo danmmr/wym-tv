@@ -16,7 +16,7 @@ Features
 
 - Browse Artists, Albums, Recently Added, Playlists and Collections on the TV
 
-- Search the full catalog by album or artist, from the Now Playing menu
+- Search the full catalog by album or artist, from the Now Playing menu or the top of Browse
 
 - Feeling Lucky — plays a random album
 
@@ -32,17 +32,23 @@ Features
 
 - Album button — plays the full album the current track came from
 
-- Track listings, with play-from-any-track
+- Artist button — everything in the library by whoever is playing
+
+- Track listings, with play-from-any-track, and queue a track or album to play next
 
 - Live queue view: jump to any track, toggle shuffle
+
+- Seek with the D-pad on the progress bar
 
 - Correct per-track artists on compilations
 
 - Quality badge on Now Playing — HI-RES, LOSSLESS or LOSSY at a glance (lossy tracks show their kbps, e.g. `LOSSY · 320`)
 
-- Shader screensaver with four modes, after 2 minutes idle
+- Screensaver with five shader views, after 2 minutes idle on Now Playing
 
-- Digital art frame, plus a cover-art slideshow when nothing is playing
+- Digital art frame (the screensaver's last view), plus a cover-art slideshow when nothing is playing
+
+- Playback Failures list: tracks the WiiM couldn't load or cut short
 
 - UI tints to a color pulled from the current album art
 
@@ -67,7 +73,7 @@ WyM TV (package `com.wymtv`, display name **WyM TV**) is a React Native 0.73 app
 
 - Deploy: `./deploy.sh`
 - Requires: a WiiM/LinkPlay device, a Plex Media Server with a music library, and a Fire TV Stick with ADB debugging enabled, all on the same LAN.
-- License: [MIT](LICENSE) (code) · [CC BY 4.0](src/assets/LICENSE) (the landing photo)
+- License: [MIT](LICENSE) (code) · [CC BY 4.0](src/assets/LICENSE) (`src/assets/landing.jpg`, no longer shown in the app)
 
 ### From a fresh clone
 
@@ -77,7 +83,7 @@ $EDITOR src/config/hosts.data.json   # your LAN addresses
 ./deploy.sh                 # build + install
 ```
 
-`npm install` runs `scripts/setup-config.js`, which copies `hosts.data.example.json` and `plex.example.ts` into place as the gitignored `hosts.data.json` and `plex.ts` — but only when they do not already exist, so it never overwrites your values. That means a clean clone typechecks, lints and passes its tests immediately; the placeholder addresses just do not point at a real Plex server, and `deploy.sh` refuses to build against them. Run it again any time with `npm run setup`.
+`npm install` runs `scripts/setup-config.js`, which copies `hosts.data.example.json` and `plex.example.ts` into place as the gitignored `hosts.data.json` and `plex.ts` — but only when they do not already exist, so it never overwrites your values. That means a clean clone typechecks, lints and passes its tests immediately; the placeholder addresses just do not point at a real Plex server or stick. `deploy.sh` does not stop on them: it warns that it cannot reach Plex and builds anyway, so put your own addresses in before deploying. Run it again any time with `npm run setup`.
 
 See [Configuration](#configuration) for what goes in them.
 
@@ -128,7 +134,7 @@ The app captures the D-pad itself and draws its own focus highlight, because nat
 | D-pad up/down/left/right | `WiiMNavKey` | Move the focus cursor |
 | OK / center / Enter | `WiiMNavKey: select` | Activate the focused item |
 | ☰ Menu / Options | `WiiMNavKey: menu` | Context action (see per screen below) |
-| Back | hardware back | Leave the current screen or dismiss an overlay |
+| Back | hardware back | Leave the current screen, dismiss an overlay, or step up one level in Browse |
 | Play/Pause | `WiiMRemoteKey: playPause` | Play/pause on the WiiM |
 | Fast-forward / Next | `WiiMRemoteKey: next` | Next track |
 | Rewind / Previous | `WiiMRemoteKey: prev` | Previous track |
@@ -150,32 +156,43 @@ The first screen on a fresh install. Afterwards the app boots straight into Now 
 
 ### Now Playing
 
-The home screen. Blurred cover art fills the background, and the whole UI tints to an accent colour derived from that art.
+The home screen. The cover sits large on the left over a blurred copy of itself, and the whole UI tints to an accent colour derived from that art.
 
 Displayed:
 
-- Title, artist and album. The artist shown is the **real per-track credit** from Plex when available, which is what makes compilations read correctly instead of saying "Various Artists" on every track.
-- A quality badge and a format line, for example `HI-RES` or `LOSSLESS` next to `FLAC · 16-bit · 44.1 kHz · 1008 kbps`. Codec comes from Plex; bit depth, sample rate and bitrate come from the WiiM.
-- Elapsed/total time with a progress bar, and a volume bar.
+- Title (with its track number in front when **Settings → Track Numbers** is on), artist and album. The artist shown is the **real per-track credit** from Plex when available, which is what makes compilations read correctly instead of saying "Various Artists" on every track.
+- A context line under the album: year, label, up to two styles, and how many albums by that artist are in the library, e.g. `1976 · East Quest Records · Psychedelic Rock, Prog Rock · only album in library`. Parts drop out when Plex has nothing to say.
+- A quality badge: `HI-RES` (gold), `LOSSLESS`, or `LOSSY · 320` with the bitrate.
+- Elapsed/total time on a progress bar.
+- The WiiM's name in the header, and `reconnecting…` beside it when the WiiM has missed two consecutive polls.
 - A status line echoing the last action taken.
-- An amber `⟳ reconnecting…` marker when the WiiM has missed two consecutive polls.
 
-Control grid (D-pad moves within and between rows):
+Controls (D-pad moves within and between rows):
 
-| Row | Buttons |
+| Row | Controls |
 | --- | --- |
-| 1 | ⏮ Prev, ▶ Play / ⏸ Pause, Next ⏭ |
-| 2 | 🔉 volume down, 🔊 volume up (5% per press) |
-| 3 | 🎲 Feeling lucky?, ☰ Queue |
-| 4 | 📻 Library Radio, 🌊 Deep Cuts, Style Radio |
-| 5 | Recently Added, 💿 Album |
-| 6 | Browse, Settings, Screensaver |
+| Progress bar | Left/Right seek 10 s per press; presses add up and commit 600 ms after the last one |
+| Transport | ⏮ Prev, ▶ Play / ⏸ Pause, Next ⏭, ⋮ actions menu |
+| Volume | volume down, volume up (5% per press) |
 
-The ☰ Menu key from this screen opens the **digital art frame**.
+Up from the progress bar opens the screensaver. **☰ Menu** opens the actions menu, the same as the ⋮ button.
+
+The actions menu is an overlay with a search bar across the top and eleven tiles below:
+
+| Row | Tiles |
+| --- | --- |
+| 1 | Search albums & artists… |
+| 2 | Feeling Lucky, Queue, Album, Artist |
+| 3 | Library Radio, Deep Cuts, Style Radio |
+| 4 | Browse, Recently Added, Settings, Screensaver |
+
+Up from the top row, ☰ or Back closes it.
 
 ### Browse
 
-A tab bar across the top, content below, and a Back item at the bottom. Left from the leftmost column, or Up from the top row, returns focus to the tab bar; left/right on the tab bar switches tabs.
+Browse opens on a landing page: a search bar on top and a tile for each section below. It paints at once and loads every section in the background, so picking a tile rarely waits. Opening it from the **Recently Added** tile or the **Artist** button skips the landing and goes straight there.
+
+Inside a section, Left from the leftmost column or Up from the top row goes back toward the landing. **Back** steps up one level at a time: from an artist's releases to the artist roster, from a collection's albums to the collections grid, from any other section to the landing, and from the landing to Now Playing. A Back item sits at the bottom of each section too.
 
 | Tab | Content |
 | --- | --- |
@@ -184,7 +201,7 @@ A tab bar across the top, content below, and a Back item at the bottom. Left fro
 | **Recent** | Most recently *added* albums, newest first, with a **Shuffle** button above the grid (Up from the top row) that plays a shuffled queue of recent tracks. Never cached, so a fresh import shows up immediately. |
 | **Playlists** | Grid of the composite art Plex builds for each playlist, alphabetical, with track counts and an icon marking a `smart` one. OK plays the playlist in its stored order. |
 | **Collections** | Grid of the library's album collections (composite cover, title, album count, `⚙` for a smart one). OK drills into that collection's albums, in the server's stored order. Left or Up from the album grid returns to the collections, on the same card you left from. |
-| **Search** | Not a tab — a bar on the Now Playing actions menu, above the tiles. It opens Browse with the keyboard already up: A-Z and 0-9 on the left (plus SPACE, DEL, CLEAR), matching albums on the right. Matches album title **or** artist, case-insensitive substring, across the entire catalog, with accented letters folded to their ASCII spelling so `eliane` finds Éliane Radigue. Right from the keyboard crosses into the results; Left goes back; BACK returns to the sections. |
+| **Search** | Not a section: the bar at the top of the landing page, also on the Now Playing actions menu, which opens Browse with the keyboard already up. The keyboard is A-Z and 0-9 on the left (plus SPACE, DEL, CLEAR), matching albums on the right. Matches album title **or** artist, case-insensitive substring, across the entire catalog, with accented letters folded to their ASCII spelling so `eliane` finds Éliane Radigue. Right from the keyboard crosses into the results; Left goes back; BACK returns to the section tiles. |
 | **Presets** | The WiiM's own six stored presets. Hidden by default. |
 | **Inputs** | The WiiM's physical/streaming input sources. Hidden by default. |
 
@@ -205,7 +222,7 @@ OK on a track plays the album **starting at that track**; the whole album still 
 The WiiM's current play queue, read back off the device.
 
 - The header names the queue (`WyM TV` for queues this app pushed, otherwise whatever the originating app called it).
-- The playing track is marked `▶` and the highlight refreshes every 4 seconds as the queue advances.
+- The playing track is marked `▶` and the highlight refreshes every 4 seconds as the queue advances. Its position is read from the queue itself, because the player status goes stale after a station refill or a Queue Next.
 - OK on a track jumps the WiiM to that position.
 - The top item is a **shuffle toggle** (LinkPlay loop mode 3 shuffle / 4 sequence).
 - Left or Back returns to Now Playing.
@@ -214,13 +231,14 @@ The WiiM's current play queue, read back off the device.
 
 - **Device**: shows the WiiM this remote is pointed at, and opens the Discovery screen to change it.
 - **Track Numbers**: whether the song name on Now Playing and the screensaver starts with its track number (`9. Title`). On by default. The number comes from Plex, so a non-Plex source shows the bare title either way, and on a multi-disc album it is the number within its disc.
-- **Clear Cache**: forgets the selected device, the player state and the persisted station.
+- **Clear Cache**: forgets the selected device, the player state and the persisted station, and drops every Plex cache (the album catalog, artists, collections and the Style Radio list) in memory and on disk. The next Browse reloads the library from Plex.
+- **Playback Failures**: tracks the WiiM could not play; see [Playback failures](#playback-failures).
 - **Restart App**: a real process restart (new activity task, then `exit(0)`), equivalent to a Fire TV force-stop and relaunch. Use it when native state is stuck (UPnP sockets, GPU context), which a JS reload does not clear.
 - **About**: version (from `package.json`, which is also where the build reads `versionName`) and description.
 
 ### Screensaver
 
-Opens automatically after **2 minutes** of no key presses on Now Playing, or on demand from the Screensaver footer button.
+Opens automatically after **2 minutes** with no key presses while Now Playing is on screen (presses inside its menus count). It does not start while you are in Browse, Queue or any other screen. Open it on demand with Up from the progress bar or the **Screensaver** tile on the actions menu. If the actions menu or the Style Radio picker is open when the timer runs out, it is closed first.
 
 Full-screen GPU shader visualizer, the album art floating over it, the current time, and the track title/artist. The shader palette follows the album art's accent hue, so the field stays in that album's colour family. While music is playing the app keeps the TV awake on every screen, not only here, so Fire OS's own screensaver cannot push it into the background (the app exits when backgrounded). Pausing lets the TV sleep as usual.
 
@@ -236,9 +254,9 @@ While the screensaver is showing:
 
 ### Digital art frame
 
-Opened with **☰ Menu** from Now Playing. Deliberately not the screensaver: no shader, no clock, just the cover art presented large and crisp over a soft blurred copy of itself, with a slow Ken Burns drift and an accent-tinted glow.
+The last view in the screensaver rotation: step to it with Left/Right while the screensaver is up. Unlike the other views it has no shader and no clock: just the cover art presented large and crisp over a soft blurred copy of itself, with a slow Ken Burns drift and an accent-tinted glow.
 
-Two modes: while something is playing it frames that cover; with nothing playing it becomes a library slideshow, crossfading a new random cover every 30 seconds. Any key dismisses it. The shader screensaver is suppressed while the art frame is up, and re-arms when it is dismissed.
+Two modes: while something is playing it frames that cover; with nothing playing it becomes a library slideshow, crossfading a new random cover every 30 seconds. The keys are the screensaver's: Left/Right step to another view, and Down, OK or Back return to Now Playing.
 
 ---
 
@@ -311,9 +329,11 @@ Kept across restarts (AsyncStorage):
 
 - the selected WiiM device, so the app boots straight into Now Playing;
 - the active station kind, so auto-refill resumes;
-- the Track Numbers setting.
+- the Track Numbers setting and the screensaver's hide-art choice;
+- the Plex album catalog, collections and Style Radio list, checked against a library fingerprint so a change on the server is picked up;
+- the Playback Failures list.
 
-Clear Cache forgets the first two; the Track Numbers setting is changed from its own button.
+Clear Cache forgets the device, the station and the Plex caches. The two display settings and the failures list each have their own control.
 
 ### Exit on background
 
@@ -433,7 +453,7 @@ npx jest            # unit tests
 npm start           # Metro, for dev builds
 ```
 
-Tests live in `__tests__/` and cover the pure, on-device-only-observable logic: the double XML escaping of the queue context, queue naming, hex decoding, Plex URL building with and without a token, Browse's D-pad cursor maths, the browse ordering, the compilation track-artist rule and the track-to-album mapping. `NowPlayingScreen` and the other screens are not unit tested (importing them renders React Native).
+Tests live in `__tests__/` (`npm test`; CI also runs `npm run typecheck` and `npm run lint`) and cover the pure logic: queue context escaping and naming, queue editing and station refill, hex decoding, Plex URLs with and without a token and its catalog caching, Browse's D-pad cursor maths and ordering, search folding, the track-artist and track-to-album rules, the context line, failure detection, art sizing, the player store, and the stored preferences. `NowPlayingScreen` and the other screens are not unit tested (importing them renders React Native).
 
 ---
 
@@ -462,23 +482,31 @@ src/
   App.tsx              navigation stack; boots into NowPlaying when a device is remembered
   api/
     wiim.ts            LinkPlay HTTP API + PlayQueue SOAP; DIDL/QueueContext building
-    plex.ts            Plex music client: catalog, artists, playlists, collections, stations, queue building
+    plex.ts            Plex music client: catalog, artists, playlists, collections, styles, stations, queue building
     discovery.ts       subnet scanning and single-IP probing
     coverart.ts        MusicBrainz Cover Art Archive fallback
+    artSize.ts         asks Plex for smaller cover art than the WiiM's 1000x1000
     hex.ts             decodes the WiiM's hex-encoded metadata strings
-  screens/             Discovery, NowPlaying, Browse, Album, Queue, Settings
-    browseNav.ts       pure D-pad cursor maths for Browse (unit tested)
+  screens/             Discovery, NowPlaying, Browse, Album, Queue, Settings, Failures
+    browseNav.ts       pure D-pad cursor maths for Browse
+    searchText.ts      accent folding and matching for Search
+    stationRefill.ts   when and how a station appends its next batch
+    whyThis.ts         Now Playing's context line
+    styleColor.ts      a stable colour per style name
+  playback/            metaGate (when to re-read track metadata), failure detection and its log
+  nav/dpad.ts          the D-pad handler stack: the top subscriber gets the keys
   components/
     Screensaver.tsx    Skia/SkSL visualizers, clock, album art, progress ring
     ArtFrame.tsx       digital art frame and library slideshow
-  hooks/               album art resolution, accent extraction, inactivity timer
-  store/               zustand stores for the device and the player, with AsyncStorage
+    Icon.tsx           vector icons drawn with Skia
+  hooks/               album art resolution, accent extraction
+  store/               zustand stores for the device, the player and the display/saver prefs, with AsyncStorage
   config/              hosts, plex, display
 scripts/
   setup-config.js      creates the gitignored config from the examples on npm install
 android/app/src/main/java/com/wymtv/
-  MainActivity.kt      remote key interception, emits WiiMNavKey / WiiMRemoteKey
-  WakeControlModule.kt keepAwake, restartApp, exitApp
+  MainActivity.kt      remote key interception, emits WiiMNavKey / WiiMNavRepeat / WiiMRemoteKey
+  WakeControlModule.kt keepAwake, restartApp, exitApp, scheduleExit / cancelExit
 ```
 
 Two conventions are load-bearing throughout the screens:
@@ -489,6 +517,52 @@ Two conventions are load-bearing throughout the screens:
 ---
 
 ## Release notes
+
+Newest first. Each release on the [Releases page](../../releases) has the signed APK and fuller notes.
+
+### v1.7.7 — 2026-12-11
+
+Bug fixes. The screensaver no longer starts behind Browse or other screens, and can't get stuck behind an open menu. Back in Browse steps out one level at a time. The Queue screen highlights the right track after a station refill. Clear Cache now clears every Plex cache too. No white flash at launch, and the accent colour and art-frame backgrounds load smaller images.
+
+### v1.7.6 — 2026-12-07
+
+Track numbers in front of the song name on Now Playing and the screensaver, with a Settings toggle.
+
+### v1.7.5 — 2026-12-03
+
+Removes 1.7.4's Skia GPU cache cap, which made Skia stop drawing on a Fire TV Stick (a frozen screensaver, blank icons). If you are on 1.7.4, update.
+
+### v1.7.3 — 2026-11-27
+
+Moiré, a fifth screensaver view. Up in the screensaver hides the floating art and text, and the choice is remembered. Much less graphics memory over long sessions: covers are scaled to the size they are drawn at.
+
+### v1.7.2 — 2026-11-15
+
+The visualizers no longer pulse to a made-up tempo. Track metadata is read only when it can have changed, which halves the requests while a track plays.
+
+### v1.7.1 — 2026-11-10
+
+Fewer re-renders: an unchanged poll re-renders nothing, and only the progress row follows the playhead.
+
+### v1.7.0 — 2026-11-04
+
+The **Artist** button, and **Settings → Playback Failures**. The app no longer quits by itself: the TV is kept awake while music plays (1.6.0), an Alexa card gets two minutes before the app exits (1.6.1), and leaving for the home screen exits at once (1.6.3).
+
+### v1.5.0 — 2026-09-22
+
+**Style Radio**, and stations that really stay endless.
+
+### v1.3.0 — 2026-09-14
+
+The context line on Now Playing: year, label and the artist's album count. 1.4.0 added the album's styles to it.
+
+### v1.2.1 — 2026-09-10
+
+The Artists roster builds in about 0.2 s instead of 5 s on a Fire Stick.
+
+### v1.2.0 — 2026-09-07
+
+Seek with the D-pad on the progress bar. Queue a track or an album after the song playing now. A fix for phantom OK presses activating hidden views.
 
 ### v1.1.0 — 2026-08-26
 
@@ -530,7 +604,8 @@ First public release. Signed APK attached.
 
 Code is MIT. See [LICENSE](LICENSE).
 
-`src/assets/landing.jpg` — the photograph on the Browse landing page — is not
+`src/assets/landing.jpg`, a photograph the Browse landing page used to show, is
+kept in the repo. It is not
 code and is licensed separately, under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): reuse and adaptation
 are fine, including commercially, as long as you credit the author. See

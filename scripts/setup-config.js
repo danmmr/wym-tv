@@ -12,8 +12,9 @@
  * So: npm runs this on postinstall, and it copies each example into place if
  * and only if the real file is absent. The examples carry placeholder addresses
  * and a placeholder library id, which is enough to compile, test and lint —
- * not to reach anyone's actual Plex server. deploy.sh still refuses to build
- * against them, so there is no way to ship a placeholder build by accident.
+ * not to reach anyone's actual Plex server. deploy.sh does NOT refuse them:
+ * it warns that Plex is unreachable and builds anyway, so real addresses have
+ * to go in before a deploy.
  *
  * It never overwrites an existing file, so it is safe on every reinstall.
  */

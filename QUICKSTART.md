@@ -146,13 +146,13 @@ lucky?** is the fastest way to hear something.
 | --- | --- |
 | D-pad | Move the focus highlight |
 | **OK** | Play the focused album / activate the focused thing |
-| **☰ Menu** | On an album: open its track listing. On Now Playing: the art frame. |
-| **Back** | Leave the screen or dismiss an overlay |
+| **☰ Menu** | On an album: open its track listing. On Now Playing: the actions menu (Search, stations, Browse, Settings…). |
+| **Back** | Leave the screen, dismiss an overlay, or step up one level in Browse |
 | Play/Pause, ⏭, ⏮ | Always control the WiiM, on any screen |
 
-In **Browse**, Left from the leftmost column or Up from the top row returns focus
-to the tab bar, and Left/Right there switches tabs: Artists, Albums, Recent,
-Playlists, Collections, Search.
+**Browse** opens on a landing page: a search bar, and a tile for each section
+(Artists, Albums, Recent, Playlists, Collections). Left from the leftmost column,
+Up from the top row, or Back takes you back out toward it.
 
 ---
 

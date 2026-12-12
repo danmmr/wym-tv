@@ -16,7 +16,7 @@ Features
 
 - Browse Artists, Albums, Recently Added, Playlists and Collections on the TV
 
-- Search the full catalog by album or artist, from the Now Playing menu or the top of Browse
+- Search the full catalog by album or artist, from the Now Playing menu
 
 - Feeling Lucky — plays a random album
 
@@ -190,7 +190,7 @@ Up from the top row, ☰ or Back closes it.
 
 ### Browse
 
-Browse opens on a landing page: a search bar on top and a tile for each section below. It paints at once and loads every section in the background, so picking a tile rarely waits. Opening it from the **Recently Added** tile or the **Artist** button skips the landing and goes straight there.
+Browse opens on a landing page with a tile for each section. It paints at once and loads every section in the background, so picking a tile rarely waits. Opening it from the **Recently Added** tile or the **Artist** button skips the landing and goes straight there.
 
 Inside a section, Left from the leftmost column or Up from the top row goes back toward the landing. **Back** steps up one level at a time: from an artist's releases to the artist roster, from a collection's albums to the collections grid, from any other section to the landing, and from the landing to Now Playing. A Back item sits at the bottom of each section too.
 
@@ -201,7 +201,7 @@ Inside a section, Left from the leftmost column or Up from the top row goes back
 | **Recent** | Most recently *added* albums, newest first, with a **Shuffle** button above the grid (Up from the top row) that plays a shuffled queue of recent tracks. Never cached, so a fresh import shows up immediately. |
 | **Playlists** | Grid of the composite art Plex builds for each playlist, alphabetical, with track counts and an icon marking a `smart` one. OK plays the playlist in its stored order. |
 | **Collections** | Grid of the library's album collections (composite cover, title, album count, `⚙` for a smart one). OK drills into that collection's albums, in the server's stored order. Left or Up from the album grid returns to the collections, on the same card you left from. |
-| **Search** | Not a section: the bar at the top of the landing page, also on the Now Playing actions menu, which opens Browse with the keyboard already up. The keyboard is A-Z and 0-9 on the left (plus SPACE, DEL, CLEAR), matching albums on the right. Matches album title **or** artist, case-insensitive substring, across the entire catalog, with accented letters folded to their ASCII spelling so `eliane` finds Éliane Radigue. Right from the keyboard crosses into the results; Left goes back; BACK returns to the section tiles. |
+| **Search** | Not a section, and not reachable from the landing page: the bar on the Now Playing actions menu opens Browse with the keyboard already up. The keyboard is A-Z and 0-9 on the left (plus SPACE, DEL, CLEAR), matching albums on the right. Matches album title **or** artist, case-insensitive substring, across the entire catalog, with accented letters folded to their ASCII spelling so `eliane` finds Éliane Radigue. Right from the keyboard crosses into the results; Left goes back; BACK returns to the section tiles. |
 | **Presets** | The WiiM's own six stored presets. Hidden by default. |
 | **Inputs** | The WiiM's physical/streaming input sources. Hidden by default. |
 

@@ -150,8 +150,8 @@ lucky?** is the fastest way to hear something.
 | **Back** | Leave the screen, dismiss an overlay, or step up one level in Browse |
 | Play/Pause, ⏭, ⏮ | Always control the WiiM, on any screen |
 
-**Browse** opens on a landing page: a search bar, and a tile for each section
-(Artists, Albums, Recent, Playlists, Collections). Left from the leftmost column,
+**Browse** opens on a landing page with a tile for each section (Artists,
+Albums, Recent, Playlists, Collections). Search lives on the Now Playing menu. Left from the leftmost column,
 Up from the top row, or Back takes you back out toward it.
 
 ---

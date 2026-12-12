@@ -520,6 +520,10 @@ Two conventions are load-bearing throughout the screens:
 
 Newest first. Each release on the [Releases page](../../releases) has the signed APK and fuller notes.
 
+### v1.7.8 — 2026-12-11
+
+Holding volume up or down moves the bar smoothly and stops where you let go; a slow status reply can no longer pull it back and swallow presses. The WiiM gets the final level a quarter second after the last press. The Queue screen asks the WiiM half as often, and Down on the bottom row of Browse's section tiles no longer jumps sideways.
+
 ### v1.7.7 — 2026-12-11
 
 Bug fixes. The screensaver no longer starts behind Browse or other screens, and can't get stuck behind an open menu. Back in Browse steps out one level at a time. The Queue screen highlights the right track after a station refill. Clear Cache now clears every Plex cache too. No white flash at launch, and the accent colour and art-frame backgrounds load smaller images.

@@ -17,18 +17,18 @@ import {
 // vertical budget here is small — see the note on paddingBottom below.
 const ROW_H = 48;
 
-// The playing track's 1-based index. getStatus().plicurr goes stale the moment
-// the queue is edited (a station refill or Queue Next), so ask the queue
-// itself; fall back to plicurr only when the device cannot say.
-async function playingIndex(c: WiiMClient, plicurr: string): Promise<number> {
+// The playing track's 1-based index, from the queue itself, or 0 when the
+// device cannot say. getStatus().plicurr goes stale the moment the queue is
+// edited (a station refill or Queue Next), so it is only the fallback.
+async function queueIndex(c: WiiMClient): Promise<number> {
   try {
-    const {index} = await c.getQueueIndex(CURRENT_QUEUE);
-    if (index > 0) {
-      return index;
-    }
-  } catch {}
-  return parseInt(plicurr, 10) || 0;
+    return (await c.getQueueIndex(CURRENT_QUEUE)).index;
+  } catch {
+    return 0;
+  }
 }
+
+const plicurrIndex = (plicurr: string) => parseInt(plicurr, 10) || 0;
 const VISIBLE = 6; // seed only; the real count is measured onLayout
 
 // Focus model: 0 = the shuffle button, 1..N = the track at that 1-based index.
@@ -54,6 +54,7 @@ export default function QueueScreen({navigation}: any) {
   const itemsRef = useRef<QueueItem[]>([]);
   const listNameRef = useRef('');
   const shuffleRef = useRef(false);
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout>>();
   // Focus moves are written to the ref SYNCHRONOUSLY, not in an effect.
   // The D-pad handler computes the next position from the ref, and an effect
   // only runs after React commits — so two presses arriving before that commit
@@ -96,8 +97,13 @@ export default function QueueScreen({navigation}: any) {
       return;
     }
     try {
-      const [q, st] = await Promise.all([c.browseQueue(), c.getStatus()]);
-      const cur = await playingIndex(c, st.plicurr);
+      // All three at once: the status is needed anyway, for shuffle.
+      const [q, st, idx] = await Promise.all([
+        c.browseQueue(),
+        c.getStatus(),
+        queueIndex(c),
+      ]);
+      const cur = idx > 0 ? idx : plicurrIndex(st.plicurr);
       const loop = parseInt(st.loop, 10);
       setItems(q.items);
       setListName(q.listName);
@@ -105,9 +111,13 @@ export default function QueueScreen({navigation}: any) {
       setShuffle(loop === 2 || loop === 3);
       setStatus(q.items.length ? '' : 'Queue is empty');
       // An empty queue leaves focus on Shuffle; there is no row 1 to sit on.
-      const f = q.items.length ? (cur > 0 ? cur : 1) : 0;
+      // Clamped: the index and the list are separate reads, and the queue can
+      // shrink between them.
+      const n = q.items.length;
+      const f = n ? Math.min(Math.max(cur, 1), n) : 0;
       moveFocus(f);
-      setTimeout(() => scrollToTrack(f), 0);
+      clearTimeout(scrollTimerRef.current);
+      scrollTimerRef.current = setTimeout(() => scrollToTrack(f), 0);
     } catch (e: any) {
       setStatus('Could not read the queue');
     }
@@ -127,11 +137,16 @@ export default function QueueScreen({navigation}: any) {
         return;
       }
       try {
-        const st = await c.getStatus();
-        setCurrent(await playingIndex(c, st.plicurr));
+        // One request per tick; the status is only asked when the queue
+        // cannot answer.
+        const idx = await queueIndex(c);
+        setCurrent(idx > 0 ? idx : plicurrIndex((await c.getStatus()).plicurr));
       } catch {}
     }, 4000);
-    return () => clearInterval(iv);
+    return () => {
+      clearInterval(iv);
+      clearTimeout(scrollTimerRef.current);
+    };
   }, [selectedDevice, navigation, load]);
 
   const toggleShuffle = async () => {

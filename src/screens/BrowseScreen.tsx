@@ -1483,8 +1483,11 @@ export default function BrowseScreen({navigation, route}: any) {
       } else if (k === 'down') {
         if (i + CHOOSER_COLS < n) {
           setChooserIdx(i + CHOOSER_COLS);
-        } else if (i < n - 1) {
-          // Short last row: fall to its end rather than dead-stopping.
+        } else if (
+          Math.floor(i / CHOOSER_COLS) < Math.floor((n - 1) / CHOOSER_COLS)
+        ) {
+          // Short last row: fall to its end from the row above rather than
+          // dead-stopping. On the last row itself Down does nothing.
           setChooserIdx(n - 1);
         }
       } else if (k === 'select') {

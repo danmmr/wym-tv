@@ -45,6 +45,12 @@ const ROWS: string[][] = [
 // what makes a run of presses one seek rather than six.
 const SEEK_STEP_MS = 10000;
 const SEEK_COMMIT_MS = 600;
+// Volume presses commit to the WiiM this long after the last one. Shorter than
+// the seek's: a volume change should be heard almost at once.
+const VOLUME_COMMIT_MS = 250;
+// After a commit, polls leave the volume alone this long, so one that was
+// already in flight cannot put the old level back on the bar.
+const VOLUME_HOLD_MS = 2000;
 
 // The overlay's own grid. Same key names as before, so activate() is unchanged
 // and every action behaves exactly as it did — only where you reach it moved.
@@ -256,6 +262,12 @@ export default function NowPlayingScreen({navigation}: any) {
   // while it is being changed is what buys the hero its vertical space.
   const [volumeShown, setVolumeShown] = useState(false);
   const volumeTimerRef = useRef<NodeJS.Timeout>();
+  // The level presses are walking toward, while a commit is pending; null
+  // otherwise. Presses build on this rather than on the store, which a poll
+  // can rewind to the device's older value between two presses.
+  const volumeTargetRef = useRef<number | null>(null);
+  const volumeCommitRef = useRef<NodeJS.Timeout>();
+  const volumeHoldUntilRef = useRef(0);
   const showScreensaverRef = useRef(false);
   const focusedKey = ROWS[focusRow]?.[focusCol];
   // Derived once per render for the picker's rail and footer, so neither has to
@@ -392,7 +404,12 @@ export default function NowPlayingScreen({navigation}: any) {
         album: decodeHex(status.Album) || 'Unknown Album',
         currentPos: parseInt(status.curpos, 10),
         duration: parseInt(status.totlen, 10),
-        volume: parseInt(status.vol, 10),
+        // Left out while presses are pending or just committed; see
+        // volumeTargetRef.
+        ...(volumeTargetRef.current === null &&
+        Date.now() >= volumeHoldUntilRef.current
+          ? {volume: parseInt(status.vol, 10)}
+          : {}),
         mute: status.mute === '1',
         sampleRate: md?.sampleRate || undefined,
         bitDepth: md?.bitDepth || undefined,
@@ -779,21 +796,44 @@ export default function NowPlayingScreen({navigation}: any) {
     );
   };
 
-  const handleVolumeUp = () =>
-    run('Vol +', async () => {
-      revealVolume();
-      const v = Math.min(100, usePlayerStore.getState().volume + 5);
-      usePlayerStore.getState().setPlayerState({volume: v}); // optimistic
-      await clientRef.current!.setVolume(v);
-    });
+  // Each press moves a local target and the bar at once; the device is told
+  // once, VOLUME_COMMIT_MS after the last press. Sending every press with its
+  // own poll let an older poll answer land after a newer press, so the bar
+  // jumped back and a held key dropped steps.
+  const nudgeVolume = (delta: number) => {
+    if (!clientRef.current) {
+      setLastAction('No device connected');
+      return;
+    }
+    resetInactivityTimer();
+    revealVolume();
+    const base = volumeTargetRef.current ?? usePlayerStore.getState().volume;
+    const v = Math.min(100, Math.max(0, base + delta));
+    volumeTargetRef.current = v;
+    usePlayerStore.getState().setPlayerState({volume: v});
+    setLastAction(`Volume ${v}`);
+    clearTimeout(volumeCommitRef.current);
+    volumeCommitRef.current = setTimeout(async () => {
+      const target = volumeTargetRef.current;
+      if (target === null) {
+        return;
+      }
+      try {
+        await clientRef.current?.setVolume(target);
+      } catch (e: any) {
+        setLastAction(`Volume — ${e?.message || 'error'}`);
+      }
+      volumeHoldUntilRef.current = Date.now() + VOLUME_HOLD_MS;
+      // A press during the request has already moved the target on and
+      // scheduled its own commit; only the last one hands back to the poll.
+      if (volumeTargetRef.current === target) {
+        volumeTargetRef.current = null;
+      }
+    }, VOLUME_COMMIT_MS);
+  };
 
-  const handleVolumeDown = () =>
-    run('Vol -', async () => {
-      revealVolume();
-      const v = Math.max(0, usePlayerStore.getState().volume - 5);
-      usePlayerStore.getState().setPlayerState({volume: v}); // optimistic
-      await clientRef.current!.setVolume(v);
-    });
+  const handleVolumeUp = () => nudgeVolume(5);
+  const handleVolumeDown = () => nudgeVolume(-5);
 
   // Invoke the action for a given control key.
   const activate = (key: string) => {
@@ -1050,6 +1090,7 @@ export default function NowPlayingScreen({navigation}: any) {
   // an unmounted screen. Note the double arrow: clearTimeout returns undefined,
   // so returning its result directly would register no cleanup at all.
   useEffect(() => () => clearTimeout(volumeTimerRef.current), []);
+  useEffect(() => () => clearTimeout(volumeCommitRef.current), []);
   useEffect(() => () => clearTimeout(seekTimerRef.current), []);
 
   // Focus moves are written to the ref SYNCHRONOUSLY, not in an effect.

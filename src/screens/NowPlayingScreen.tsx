@@ -832,8 +832,8 @@ export default function NowPlayingScreen({navigation}: any) {
     }, VOLUME_COMMIT_MS);
   };
 
-  const handleVolumeUp = () => nudgeVolume(5);
-  const handleVolumeDown = () => nudgeVolume(-5);
+  const handleVolumeUp = () => nudgeVolume(2);
+  const handleVolumeDown = () => nudgeVolume(-2);
 
   // Invoke the action for a given control key.
   const activate = (key: string) => {

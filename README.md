@@ -173,7 +173,7 @@ Controls (D-pad moves within and between rows):
 | --- | --- |
 | Progress bar | Left/Right seek 10 s per press; presses add up and commit 600 ms after the last one |
 | Transport | ⏮ Prev, ▶ Play / ⏸ Pause, Next ⏭, ⋮ actions menu |
-| Volume | volume down, volume up (5% per press) |
+| Volume | volume down, volume up (2% per press) |
 
 Up from the progress bar opens the screensaver. **☰ Menu** opens the actions menu, the same as the ⋮ button.
 

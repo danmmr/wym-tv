@@ -520,6 +520,10 @@ Two conventions are load-bearing throughout the screens:
 
 Newest first. Each release on the [Releases page](../../releases) has the signed APK and fuller notes.
 
+### v1.7.9 — 2026-12-21
+
+Volume up and down now move 2 per press instead of 5, for finer control.
+
 ### v1.7.8 — 2026-12-11
 
 Holding volume up or down moves the bar smoothly and stops where you let go; a slow status reply can no longer pull it back and swallow presses. The WiiM gets the final level a quarter second after the last press. The Queue screen asks the WiiM half as often, and Down on the bottom row of Browse's section tiles no longer jumps sideways.

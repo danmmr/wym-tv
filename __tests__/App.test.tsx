@@ -54,10 +54,10 @@ jest.mock('react-native-image-colors', () => ({
 // shaders at import time, so the stub has to actually return something from
 // RuntimeEffect.Make. Any other named export becomes a host component.
 jest.mock('@shopify/react-native-skia', () => {
-  const React = require('react');
+  const mockReact = require('react');
   const componentFor = (name: string) => {
     const C = ({children}: any) =>
-      React.createElement(name, null, children ?? null);
+      mockReact.createElement(name, null, children ?? null);
     C.displayName = name;
     return C;
   };
